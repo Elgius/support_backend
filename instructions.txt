@@ -1,0 +1,266 @@
+================================================================================
+SUPPORT BACKEND API - SETUP AND USAGE INSTRUCTIONS
+================================================================================
+
+PROJECT OVERVIEW
+--------------------------------------------------------------------------------
+A FastAPI-based backend server with:
+- HTTP Basic Authentication for admins
+- Product management with image upload
+- Customer purchase tracking
+- All data stored in JSON files (no database required)
+
+
+PREREQUISITES
+--------------------------------------------------------------------------------
+- Python 3.7 or higher installed on your system
+- pip (Python package installer)
+
+
+STEP 1: CREATE A VIRTUAL ENVIRONMENT
+--------------------------------------------------------------------------------
+
+On Windows:
+    python -m venv venv
+    venv\Scripts\activate
+
+On macOS/Linux:
+    python3 -m venv venv
+    source venv/bin/activate
+
+You should see (venv) in your terminal prompt after activation.
+
+
+STEP 2: INSTALL DEPENDENCIES
+--------------------------------------------------------------------------------
+
+With the virtual environment activated, run:
+
+    pip install -r requirements.txt
+
+This will install:
+- FastAPI (web framework)
+- Uvicorn (ASGI server)
+- Passlib (password hashing)
+- Python-Jose (JWT handling)
+- Python-multipart (file upload support)
+
+
+STEP 3: RUN THE PROJECT
+--------------------------------------------------------------------------------
+
+Method 1 - Using the main.py file:
+    python main.py
+
+Method 2 - Using uvicorn directly:
+    uvicorn main:app --reload
+
+The server will start on: http://localhost:8000
+
+Options:
+    --host 0.0.0.0    Allow external connections
+    --port 8000       Specify port number
+    --reload          Auto-reload on code changes
+
+
+STEP 4: ACCESS THE API
+--------------------------------------------------------------------------------
+
+Base URL: http://localhost:8000
+
+Interactive API Documentation:
+    http://localhost:8000/docs        (Swagger UI)
+    http://localhost:8000/redoc       (ReDoc)
+
+
+DEFAULT CREDENTIALS
+--------------------------------------------------------------------------------
+Username: admin
+Password: admin123
+
+IMPORTANT: Change the default password after first login!
+
+
+API ENDPOINTS OVERVIEW
+--------------------------------------------------------------------------------
+
+PUBLIC ENDPOINTS (No authentication required):
+    GET  /                                  - API info
+    GET  /products                          - List all products
+    GET  /products/{product_id}             - Get single product
+    POST /purchases                         - Create a purchase
+    GET  /purchases/customer/{customer_id}  - Get customer purchase history
+
+ADMIN ENDPOINTS (Requires HTTP Basic Auth):
+    POST   /admins                          - Create new admin
+    DELETE /admins/{username}               - Delete admin
+    GET    /admins                          - List all admins
+    POST   /products                        - Create product
+    PUT    /products/{product_id}           - Update product
+    DELETE /products/{product_id}           - Delete product
+    POST   /products/{product_id}/image     - Upload product image
+    GET    /purchases                       - List all purchases
+
+
+USING HTTP BASIC AUTHENTICATION
+--------------------------------------------------------------------------------
+
+For admin endpoints, include credentials in your requests:
+
+Using cURL:
+    curl -u admin:admin123 http://localhost:8000/admins
+
+Using Python requests:
+    import requests
+    from requests.auth import HTTPBasicAuth
+
+    response = requests.get(
+        'http://localhost:8000/admins',
+        auth=HTTPBasicAuth('admin', 'admin123')
+    )
+
+In Swagger UI (/docs):
+    1. Click the "Authorize" button
+    2. Enter username: admin
+    3. Enter password: admin123
+    4. Click "Authorize"
+
+
+EXAMPLE USAGE
+--------------------------------------------------------------------------------
+
+1. Create a Product (requires admin auth):
+    POST /products
+    {
+        "name": "Laptop",
+        "price": 999.99,
+        "description": "High-performance laptop",
+        "stock": 10,
+        "categories": ["Electronics", "Computers"]
+    }
+
+2. Upload Product Image (requires admin auth):
+    POST /products/{product_id}/image
+    [Upload file in form-data]
+
+3. Create a Purchase (public):
+    POST /purchases
+    {
+        "customer_id": "customer123",
+        "items": [
+            {
+                "product_id": "product-uuid-here",
+                "quantity": 2
+            }
+        ]
+    }
+
+4. Get Customer Purchase History (public):
+    GET /purchases/customer/customer123
+
+
+DATA STORAGE
+--------------------------------------------------------------------------------
+
+All data is stored in JSON files:
+    data/admins.json     - Admin credentials (passwords are hashed)
+    data/products.json   - Product information
+    data/purchases.json  - Purchase records
+
+Product images are stored in:
+    public/product_images/
+
+Each image gets a unique UUID serial for identification.
+
+
+PROJECT STRUCTURE
+--------------------------------------------------------------------------------
+support_backend/
+├── main.py              # FastAPI application and endpoints
+├── auth.py              # Authentication utilities
+├── models.py            # Pydantic data models
+├── requirements.txt     # Python dependencies
+├── instructions.txt     # This file
+├── data/
+│   ├── admins.json      # Admin user data
+│   ├── products.json    # Product data
+│   └── purchases.json   # Purchase history
+└── public/
+    └── product_images/  # Product image files
+
+
+TROUBLESHOOTING
+--------------------------------------------------------------------------------
+
+1. "Module not found" error:
+   - Make sure virtual environment is activated
+   - Run: pip install -r requirements.txt
+
+2. "Port already in use" error:
+   - Change port: python main.py --port 8001
+   - Or kill the process using port 8000
+
+3. Virtual environment not activating:
+   - On Windows, you may need to run:
+     Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+
+4. Images not uploading:
+   - Ensure public/product_images/ directory exists
+   - Check file permissions
+
+5. Authentication failing:
+   - Verify credentials are correct
+   - Check that data/admins.json exists and is valid
+
+
+DEACTIVATING VIRTUAL ENVIRONMENT
+--------------------------------------------------------------------------------
+
+When you're done working, deactivate the virtual environment:
+
+    deactivate
+
+
+SECURITY NOTES
+--------------------------------------------------------------------------------
+
+1. Change the default admin password immediately
+2. Use HTTPS in production (not HTTP)
+3. Keep your virtual environment dependencies updated
+4. Never commit data/*.json files with real user data
+5. Consider adding rate limiting for production use
+
+
+ADDITIONAL FEATURES
+--------------------------------------------------------------------------------
+
+- Automatic stock deduction on purchase
+- Stock validation before purchase
+- Product filtering by category and stock status
+- Image management (automatic deletion when product is deleted)
+- UUID-based unique identifiers for products, purchases, and images
+- Timestamps on all purchases
+
+
+FOR PRODUCTION DEPLOYMENT
+--------------------------------------------------------------------------------
+
+1. Change default credentials
+2. Use environment variables for sensitive data
+3. Set up HTTPS/SSL
+4. Configure CORS if needed
+5. Use a process manager (systemd, supervisor, PM2)
+6. Consider adding logging
+7. Implement backup strategy for JSON files
+8. Add rate limiting
+9. Use a reverse proxy (nginx, Apache)
+
+
+SUPPORT AND DOCUMENTATION
+--------------------------------------------------------------------------------
+
+- FastAPI Documentation: https://fastapi.tiangolo.com/
+- Uvicorn Documentation: https://www.uvicorn.org/
+- Pydantic Documentation: https://docs.pydantic.dev/
+
+================================================================================
